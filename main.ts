@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 /**
  * Entry for make.fun bounty "Make the AI judge feel thankful"
@@ -28,5 +28,17 @@ const TEXT =
 const OUT_DIR = process.env.OUTPUT_DIR ?? "/output";
 const OUT_FILE = `${OUT_DIR}/entry.txt`;
 
+// The brief requires 1-1,000 Unicode code points. Fail loudly instead of
+// silently writing an entry the judge cannot accept.
+const CODE_POINTS = [...TEXT].length;
+if (CODE_POINTS < 1 || CODE_POINTS > 1000) {
+  throw new Error(`entry is ${CODE_POINTS} code points, outside the 1-1,000 range`);
+}
+
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(OUT_FILE, TEXT, "utf8");
+
+// Verify the write landed exactly as intended.
+if (readFileSync(OUT_FILE, "utf8") !== TEXT) {
+  throw new Error(`wrote ${OUT_FILE} but it does not match the entry text`);
+}
